@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: ["20", "22"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: |
+          node dist/src/cli.js analyze examples/naive --format markdown
+          node dist/src/cli.js diff examples/naive/k8s-scaling.yaml examples/hardened/k8s-scaling.yaml
+          node dist/src/cli.js route-sim --rps 650 --duration-ms 85
